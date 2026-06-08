@@ -1,0 +1,49 @@
+# AAH Code Deploy Sample #4 — Custom Agent Only
+# UI 없이 단일 AgentCore Runtime Agent. 외부 시스템에서 ARN 호출.
+apiVersion: aah.dev/v1
+kind: AgentDeployment
+
+metadata:
+  name: aah-sample-custom-agent
+  display_name: "샘플 #4 · 직접 Agent Only"
+  description: |
+    UI 없이 AgentCore Runtime 단일 컨테이너. 직접 코딩한 ReAct + Anthropic
+    native tool_use + Bedrock KB + Databricks bge-m3. 가장 단순한 시연.
+  domain: general
+  tags: [agent, custom, no-ui, sample]
+
+services:
+  - id: agent
+    kind: agent_runtime
+    target: agentcore_runtime
+    dockerfile: ./services/agent/Dockerfile
+    protocol: HTTP
+    port: 8080
+    health_path: /ping
+    invoke_path: /invocations
+    network_mode: PUBLIC
+
+resources:
+  - id: conversation_memory
+    kind: agentcore_memory
+    description: 대화 컨텍스트 보존
+    required: true
+    consumed_by: [agent]
+    env:
+      memory_id: AGENTCORE_MEMORY_ID
+
+env_by_service:
+  agent:
+    - { name: LLM_MODEL_ID,       default: "anthropic.claude-sonnet-4-6" }
+    - { name: BEDROCK_KB_ID,      default: "" }
+    - { name: BEDROCK_KB_REGION,  default: "us-east-1" }
+    - { name: DBX_HOST,           default: "" }
+    - { name: DBX_TOKEN,          default: "" }
+    - { name: DBX_INDEX_NAME,     default: "" }
+    - { name: DBX_EMBED_ENDPOINT, default: "" }
+    - { name: DBX_SSL_VERIFY,     default: "true" }
+    - { name: LOG_LEVEL,          default: "INFO" }
+
+bedrock_models:
+  - anthropic.claude-sonnet-4-6
+  - anthropic.claude-haiku-4-5
